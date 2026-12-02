@@ -1,0 +1,18 @@
+# Builds and tests every pull request. Docs: https://github.com/Funnelish/release-actions#go-ci
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+# A new push to the same PR cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    uses: Funnelish/release-actions/.github/workflows/go-ci.yml@v1
+    secrets: inherit

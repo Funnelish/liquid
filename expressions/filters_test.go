@@ -45,7 +45,15 @@ func TestContext_runFilter(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "(self, arg)", out)
 
-	// TODO optional argument
+	// missing arguments: a value takes its zero value, a func(T) T parameter its default
+	cfg.AddFilter("optional", func(a, b string, n func(int) int) string {
+		return fmt.Sprintf("(%s, %q, %d)", a, b, n(7))
+	})
+	ctx = NewContext(map[string]any{"x": 10}, cfg)
+	out, err = ctx.ApplyFilter("optional", receiver, []valueFn{})
+	require.NoError(t, err)
+	require.Equal(t, `(self, "", 7)`, out)
+
 	// TODO error return
 
 	// extra argument
@@ -70,4 +78,9 @@ func TestContext_runFilter(t *testing.T) {
 	out, err = ctx.ApplyFilter("closure", receiver, []valueFn{constant("x |add: y")})
 	require.NoError(t, err)
 	require.Equal(t, "(self, 11)", out)
+
+	// a missing expression has no default
+	out, err = ctx.ApplyFilter("closure", receiver, []valueFn{})
+	require.NoError(t, err)
+	require.Contains(t, out, `requires 2 arguments but got 1`)
 }

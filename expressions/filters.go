@@ -72,11 +72,13 @@ func (ctx *context) ApplyFilter(name string, receiver valueFn, params []valueFn)
 	fr := reflect.ValueOf(filter)
 	args := []any{receiver(ctx).Interface()}
 
-	expectedArgs := fr.Type().NumIn()
-	actualArgs := 1 + len(params)
-	if actualArgs < expectedArgs {
-		return util.ErrorPlaceholder(-1, fmt.Sprintf("filter %q requires %d arguments but got %d", name, expectedArgs, actualArgs)), nil
+	// A missing argument takes its zero value or its default, as in upstream Liquid; only an expression has neither.
+	for i := 1 + len(params); i < fr.Type().NumIn(); i++ {
+		if isClosureInterfaceType(fr.Type().In(i)) {
+			return util.ErrorPlaceholder(-1, fmt.Sprintf("filter %q requires %d arguments but got %d", name, i+1, 1+len(params))), nil
+		}
 	}
+
 	for i, param := range params {
 		if i+1 < fr.Type().NumIn() && isClosureInterfaceType(fr.Type().In(i+1)) {
 			expr, err := Parse(param(ctx).Interface().(string))

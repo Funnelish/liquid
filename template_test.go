@@ -22,11 +22,7 @@ func TestTemplate_RenderString(t *testing.T) {
 	require.NoError(t, err)
 	out, err := tpl.RenderString(testBindings)
 	require.NoError(t, err)
-	// require.Equal(t, "Hello world", out)
-
-	// Test updated due to renderer change: errors are no longer returned during rendering,
-	// and are embedded in output as placeholders, so this test now validates successful execution only.
-	require.Contains(t, out, "liquid-error")
+	require.Equal(t, "Hello world", out)
 }
 
 func TestTemplate_SetSourcePath(t *testing.T) {

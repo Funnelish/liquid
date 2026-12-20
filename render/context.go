@@ -17,6 +17,12 @@ type Context interface {
 	Bindings() map[string]any
 	// Get retrieves the value of a variable from the current lexical environment.
 	Get(name string) any
+	// CountLoopIteration counts one loop iteration against the render's budget (Config.MaxLoopIterations) and returns an
+	// error once it is spent. A tag that loops calls it once per iteration.
+	CountLoopIteration() Error
+	// CheckStringSize returns an error when a string of n bytes is longer than the render allows
+	// (Config.MaxOutputBytes). A tag that stores a string in a variable calls it first.
+	CheckStringSize(n int) Error
 	// Errorf creates a SourceError, that includes the source location.
 	// Use this to distinguish errors in the template from implementation errors
 	// in the template engine.
@@ -86,6 +92,31 @@ func (c rendererContext) Errorf(format string, a ...any) Error {
 	default:
 		return renderErrorf(invalidLoc, format, a...)
 	}
+}
+
+// CountLoopIteration counts one loop iteration against the render's budget.
+func (c rendererContext) CountLoopIteration() Error {
+	limit := c.ctx.config.MaxLoopIterations
+	if limit <= 0 {
+		return nil
+	}
+
+	*c.ctx.iterations++
+	if *c.ctx.iterations > limit {
+		return c.Errorf("the loops of this template ran more than %d iterations", limit)
+	}
+
+	return nil
+}
+
+// CheckStringSize returns an error when a string of n bytes is longer than the render allows.
+func (c rendererContext) CheckStringSize(n int) Error {
+	limit := c.ctx.config.MaxOutputBytes
+	if limit > 0 && n > limit {
+		return c.Errorf("a value of this template is larger than %d bytes", limit)
+	}
+
+	return nil
 }
 
 func (c rendererContext) WrapError(err error) Error {
@@ -184,9 +215,15 @@ func (c rendererContext) RenderFile(filename string, b map[string]any) (string, 
 // InnerString renders the children to a string.
 func (c rendererContext) InnerString() (string, error) {
 	buf := new(bytes.Buffer)
-	if err := c.RenderChildren(buf); err != nil {
+	limited := newLimitWriter(buf, c.ctx.config.MaxOutputBytes)
+	if err := c.RenderChildren(limited); err != nil {
 		return "", err
 	}
+
+	if err := exceeded(limited); err != nil {
+		return "", err
+	}
+
 	return buf.String(), nil
 }
 

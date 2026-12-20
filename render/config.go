@@ -11,6 +11,12 @@ type Config struct {
 	Cache           map[string][]byte
 	StrictVariables bool
 	TemplateStore   TemplateStore
+	// MaxLoopIterations is how many loop iterations (for and tablerow, nested ones included) one render may run;
+	// past it the render stops with an error. 0 is no limit.
+	MaxLoopIterations int
+	// MaxOutputBytes is the most one render may write, and the longest string a template may assign or capture; past
+	// it the render stops with an error. 0 is no limit.
+	MaxOutputBytes int
 }
 
 type grammar struct {

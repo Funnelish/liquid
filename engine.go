@@ -74,6 +74,20 @@ func (e *Engine) RegisterTemplateStore(templateStore render.TemplateStore) {
 	e.cfg.TemplateStore = templateStore
 }
 
+// SetMaxLoopIterations limits the loop iterations (for and tablerow, nested ones included) of one render. A template
+// that runs past it stops with an error in its output, so a range like (1..2000000000) can't hold a CPU. 0 is no limit,
+// which is the default.
+func (e *Engine) SetMaxLoopIterations(n int) {
+	e.cfg.MaxLoopIterations = n
+}
+
+// SetMaxOutputBytes limits what one render may write and the longest string a template may assign or capture, so a
+// template can't grow a string by doubling it ({% assign a = a | append: a %}) or print one many times. A template
+// that passes it stops with an error. 0 is no limit, which is the default.
+func (e *Engine) SetMaxOutputBytes(n int) {
+	e.cfg.MaxOutputBytes = n
+}
+
 // StrictVariables causes the renderer to error when the template contains an undefined variable.
 func (e *Engine) StrictVariables() {
 	e.cfg.StrictVariables = true

@@ -26,7 +26,8 @@ import (
 //		return nil
 //	}
 func Render(node Node, w io.Writer, vars map[string]any, c Config) Error {
-	tw := trimWriter{w: w}
+	limited := newLimitWriter(w, c.MaxOutputBytes)
+	tw := trimWriter{w: limited}
 
 	defer func() {
 		if r := recover(); r != nil {
@@ -59,6 +60,14 @@ func Render(node Node, w io.Writer, vars map[string]any, c Config) Error {
 		// intentional design: errors are rendered as placeholders in the output to prevent page breakage
 		io.WriteString(&tw, fmt.Sprintf(`<span class="liquid-error hidden">%s</span>`, safeMsg))
 	}
+
+	// The writer that refused the output can't carry the error: it goes straight to the caller's writer, after what fit.
+	if limitErr := exceeded(limited); limitErr != nil {
+		//nolint:all
+		// intentional design: errors are rendered as placeholders in the output to prevent page breakage
+		io.WriteString(w, fmt.Sprintf(`<span class="liquid-error hidden">%s</span>`, template.HTMLEscapeString(limitErr.Error())))
+	}
+
 	return nil
 }
 

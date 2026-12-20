@@ -39,7 +39,11 @@ func assignTag(source string) (func(io.Writer, render.Context) error, error) {
 		if err != nil {
 			return err
 		}
-		_ = value
+		if s, ok := value.(string); ok {
+			if err := ctx.CheckStringSize(len(s)); err != nil {
+				return err
+			}
+		}
 		ctx.Set(stmt.Assignment.Variable, value)
 		return nil
 	}, nil
@@ -51,6 +55,9 @@ func captureTagCompiler(node render.BlockNode) (func(io.Writer, render.Context) 
 	return func(w io.Writer, ctx render.Context) error {
 		s, err := ctx.InnerString()
 		if err != nil {
+			return err
+		}
+		if err := ctx.CheckStringSize(len(s)); err != nil {
 			return err
 		}
 		ctx.Set(varname, s)

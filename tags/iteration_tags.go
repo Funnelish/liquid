@@ -120,6 +120,10 @@ func (loop loopRenderer) render(iter iterable, w io.Writer, ctx render.Context) 
 	cycleMap := map[string]int{}
 loop:
 	for i, l := 0, iter.Len(); i < l; i++ {
+		if err := ctx.CountLoopIteration(); err != nil {
+			return err
+		}
+
 		ctx.Set(loop.Variable, iter.Index(i))
 		ctx.Set(forloopVarName, map[string]any{
 			"first":   i == 0,

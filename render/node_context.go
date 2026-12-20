@@ -11,6 +11,9 @@ import (
 type nodeContext struct {
 	bindings map[string]any
 	config   Config
+	// iterations counts the render's loop iterations against config.MaxLoopIterations. It is shared by every copy of
+	// the context, which is passed by value.
+	iterations *int
 }
 
 // newNodeContext creates a new evaluation context.
@@ -21,7 +24,7 @@ func newNodeContext(scope map[string]any, c Config) nodeContext {
 	for k, v := range scope {
 		vars[k] = v
 	}
-	return nodeContext{vars, c}
+	return nodeContext{vars, c, new(int)}
 }
 
 // Evaluate evaluates an expression within the template context.
